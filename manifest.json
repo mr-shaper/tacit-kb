@@ -1,0 +1,94 @@
+{
+  "name": "tacit-kb",
+  "version": "0.1.0",
+  "description": "Tacit Knowledge Base — AI-powered knowledge compilation, distillation, and retrieval engine for Claude Code.",
+  "license": "MIT",
+  "homepage": "https://github.com/<your-github-username>/tacit-kb",
+  "entities": [
+    {
+      "name": "plugin/tacit-kb",
+      "path": "plugins/tacit-kb/",
+      "type": "claude-code-plugin",
+      "description": "Core knowledge compilation engine (kb.py CLI + embedder + commands/ + core/)",
+      "deps": [
+        "bash>=5",
+        "python>=3.11",
+        "PyYAML",
+        "fastembed",
+        "jq"
+      ],
+      "env": "ZAI_API_KEY",
+      "install_dest": "~/.claude/plugins/tacit-kb/",
+      "sha256": "e675f58f9860b75acc35e3e53f23169e8c5ab0798b790f8b2d8eaca15c7f01f3"
+    },
+    {
+      "name": "plugin/compound-selfcheck",
+      "path": "plugins/compound-selfcheck-plugin/",
+      "type": "claude-code-plugin",
+      "description": "Compound Engineering selfcheck hook — reminds after large writes to ingest into KB",
+      "deps": [
+        "bash>=5"
+      ],
+      "install_dest": "~/.claude/plugins/docsync-v3-mp/plugins/compound-selfcheck-plugin/",
+      "sha256": "6ff43b7a03330c75a6f87cc868f09bddd711aae304d35297d2c1d0fb4e81dedd"
+    },
+    {
+      "name": "skill/doc-sync",
+      "path": "skills/doc-sync/",
+      "type": "claude-code-skill",
+      "description": "Knowledge sync + ingestion skill — v3 three-layer compound pipeline",
+      "deps": [
+        "bash>=5",
+        "jq"
+      ],
+      "install_dest": "~/.claude/skills/shelf/doc-sync/",
+      "sha256": "30ab2e1084c100f14a21f768b447757ccaad4347e36f17ea704d8e3f3435e234"
+    },
+    {
+      "name": "skill/sync-ops",
+      "path": "skills/sync-ops/",
+      "type": "claude-code-skill",
+      "description": "Dual-host knowledge sync operations — 6-step bidirectional sync workflow",
+      "deps": [
+        "bash>=5",
+        "jq"
+      ],
+      "install_dest": "~/.claude/skills/shelf/sync-ops/",
+      "sha256": "96983a13e8ae898cd55d3bad6aaa19836f9b3d1c11210373be095b579a42b3e9"
+    },
+    {
+      "name": "scripts/kb-utils",
+      "path": "scripts/",
+      "type": "utility-scripts",
+      "description": "Standalone utility scripts: kb-batch-compile, kb-ingest-compile, kb-bak-cleanup",
+      "deps": [
+        "bash>=5",
+        "jq",
+        "ZAI_API_KEY optional"
+      ],
+      "install_dest": "~/.claude/scripts/",
+      "sha256": "4c42537e7271550ddcabe26976e5ebd0e63b08beda796954aa4b236dbececc79"
+    }
+  ],
+  "install": {
+    "script": "install.sh",
+    "bootstrap": "bootstrap.sh",
+    "doctor": "doctor.sh"
+  },
+  "requirements": {
+    "os": [
+      "macOS 13+",
+      "Linux (Ubuntu 22.04+)"
+    ],
+    "runtime": [
+      "Claude Code CLI >= 1.0",
+      "Python >= 3.11",
+      "bash >= 5",
+      "jq >= 1.6"
+    ],
+    "optional": [
+      "Obsidian + obsidian-cli (Yakitrak)",
+      "ZAI_API_KEY (BigModel cloud LLM)"
+    ]
+  }
+}

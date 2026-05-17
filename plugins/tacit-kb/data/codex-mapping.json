@@ -1,0 +1,146 @@
+{
+  "defuddle": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "web-access": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-nuwa": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "obsidian-markdown": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "notebooklm": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "bird": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "obsidian-bases": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "perplexity-reader": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "obsidian-cli": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "dan-koe-perspective": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "json-canvas": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "x-mastery-mentor": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "darwin-skill": {
+    "origin": "upstream-codex",
+    "origin_url": "https://github.com/alchaincyf/darwin-skill"
+  },
+  "skill-profiles-batch2": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "skill-profiles": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "plantuml": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "ppt-generator": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "oodc": {
+    "origin": "plugin-managed",
+    "origin_url": ""
+  },
+  "argus": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "07-pipeline-cockpit": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "dingtalk-task-hub-v0.5-handover": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "AI超级探針SKILLS": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "AI超级探针SKILLS": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "Qoder": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "docs": {
+    "origin": "own",
+    "origin_url": ""
+  },
+  "huashu-agent-swarm": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-article-edit": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-article-to-x": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-data-pro": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-design": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "huashu-material-search": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "buddy-reroll": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "algorithmic-art": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "bi-scraper": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "andrej-karpathy-perspective": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  },
+  "steve-jobs-perspective": {
+    "origin": "upstream-codex",
+    "origin_url": ""
+  }
+}
