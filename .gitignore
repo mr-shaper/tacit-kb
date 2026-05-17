@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venvs/
+venv/
+env/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# iCloud shadow files (duplicate renamed by iCloud Drive)
+* 2.py
+* 2.md
+* 2.json
+* 2.sh
+
+# Session state — user-specific, never commit
+.docsync-sha256-index.json
+*.docsync-*
+data/patterns/
+
+# Backup files
+*.bak-*
+*.bak
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+*.env
+secrets.json
+
+# Obsidian workspace cache
+.obsidian/
+
+# Harness session state
+.harness/

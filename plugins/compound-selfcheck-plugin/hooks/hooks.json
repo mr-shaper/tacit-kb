@@ -1,0 +1,16 @@
+{
+  "description": "compound-selfcheck-plugin v0.1.0: Write/Edit/NotebookEdit >100 LOC 后 stderr Compound 三铁律 reminder (Wave6 H2+H4 修: 去 Tier1/2/3 假 claim + 扩 matcher NotebookEdit)",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-compound-check.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

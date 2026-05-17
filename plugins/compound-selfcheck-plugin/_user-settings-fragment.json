@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "auto_extracted_at": "20260515-102501",
+    "note": "entry-level filter — keep 整 entry if 任一 hook command 含 真 plugin path. Auto-extracted by config-export.sh.",
+    "owner_plugin": "compound-selfcheck-plugin@docsync-v3-mp",
+    "purpose": "USER + codepilot settings.json hooks fragment, jq merge target. B 法 P0 真复发 fix.",
+    "version": "1.2"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "bash ~/.claude/plugins/docsync-v3-mp/plugins/compound-selfcheck-plugin/hooks/post-tool-compound-check.sh",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "bash $HOME/.claude/plugins/docsync-v3-mp/plugins/compound-selfcheck-plugin/hooks/post-tool-compound-check.sh",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "bash ~/.claude/plugins/docsync-v3-mp/plugins/compound-selfcheck-plugin/hooks/post-tool-compound-check.sh",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit"
+      }
+    ]
+  }
+}
