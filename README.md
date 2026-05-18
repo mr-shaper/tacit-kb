@@ -1,10 +1,11 @@
-# tacit-kb
+# tacit-kb — Compound Engineering KB for Claude Code
 
 > Turn your AI conversations into a compounding knowledge graph. tacit-kb is a knowledge compilation engine for Claude Code — ingest documents, extract patterns, distill decisions, and build a personal knowledge base that gets smarter over time.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://python.org)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-compatible-purple)](https://claude.ai/code)
+[![CI](https://github.com/mr-shaper/tacit-kb/actions/workflows/ci.yml/badge.svg)](https://github.com/mr-shaper/tacit-kb/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Release](https://img.shields.io/github/v/release/mr-shaper/tacit-kb?include_prereleases)](https://github.com/mr-shaper/tacit-kb/releases)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-2.x+-blueviolet)](https://github.com/anthropics/claude-code)
 
 ---
 

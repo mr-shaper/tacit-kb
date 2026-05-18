@@ -2,6 +2,11 @@
 
 > 将 AI 对话转化为复利知识图谱。tacit-kb 是一个面向 Claude Code 的知识编译引擎——摄取文档、提炼模式、沉淀决策，构建随时间指数增长的个人知识库。
 
+[![CI](https://github.com/mr-shaper/tacit-kb/actions/workflows/ci.yml/badge.svg)](https://github.com/mr-shaper/tacit-kb/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Release](https://img.shields.io/github/v/release/mr-shaper/tacit-kb?include_prereleases)](https://github.com/mr-shaper/tacit-kb/releases)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-2.x+-blueviolet)](https://github.com/anthropics/claude-code)
+
 [English](README.md) | 中文
 
 ---
