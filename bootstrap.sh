@@ -11,7 +11,7 @@
 #   5. Python 3.11+ (via brew if missing)
 #   6. Create venv ~/.venvs/tacit-kb + pip install deps
 #   7. Copy/symlink plugins + skills + scripts to ~/.claude/
-#   8. ZAI_API_KEY setup (optional, BigModel cloud LLM)
+#   8. ZAI_EMBED_API_KEY + ZAI_CODING_API_KEY setup (required for cloud mode)
 #   9. Run doctor.sh → verify all checks pass
 #  10. Print welcome guide (CHEATSHEET)
 
