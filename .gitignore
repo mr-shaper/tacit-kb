@@ -47,3 +47,20 @@ secrets.json
 
 # Harness session state
 .harness/
+
+# Secrets / API keys (CRITICAL — 防 user 误 commit) — sprint 17 K8 P0 GATE fix
+.env
+.env.*
+env.sh
+*-env.sh
+.config/tacit-kb/env.sh
+.config/opencode/env.sh
+.hermes/.env
+secrets/
+secrets.json
+*.key
+*.pem
+*.p12
+*_API_KEY*
+*_api_key*
+ZAI_*_KEY*
