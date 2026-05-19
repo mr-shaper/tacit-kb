@@ -10,7 +10,8 @@
 #   3. Obsidian CLI (obsidian-cli / obs)
 #   4. Required CLI tools (jq, git)
 #   5. jq parse of plugins/tacit-kb installation
-#   6. [OPTIONAL] ZAI_API_KEY env var (BigModel cloud LLM)
+#   6a. ZAI_EMBED_API_KEY env var (BigModel main key — embedding-3, required for cloud)
+#   6b. ZAI_CODING_API_KEY env var (GLM Coding Plan key — GLM-4.7, required for cloud compile)
 
 set -uo pipefail
 
@@ -132,14 +133,27 @@ else
 fi
 echo ""
 
-# ── Check 6 (OPTIONAL): ZAI_API_KEY env ──────────────────────────────────────
-echo "## Check 6 [OPTIONAL]: ZAI_API_KEY — BigModel cloud LLM"
-if [ -n "${ZAI_API_KEY:-}" ]; then
-  masked="${ZAI_API_KEY:0:8}..."
-  check_pass "ZAI_API_KEY present (cloud LLM enabled, key: ${masked})"
+# ── Check 6a: ZAI_EMBED_API_KEY env ──────────────────────────────────────────
+echo "## Check 6a [REQUIRED for cloud]: ZAI_EMBED_API_KEY — BigModel embedding-3"
+# Source layered env.sh if present (律 #5 — zsh snapshot 不 inherit)
+[ -f "$HOME/.config/tacit-kb/env.sh" ] && source "$HOME/.config/tacit-kb/env.sh"
+if [ -n "${ZAI_EMBED_API_KEY:-}" ]; then
+  masked_embed="${ZAI_EMBED_API_KEY:0:8}..."
+  check_pass "ZAI_EMBED_API_KEY present (embedding-3 enabled, key: ${masked_embed})"
 else
-  check_warn "ZAI_API_KEY not set — cloud embedding-3 + GLM-4 disabled" \
-    "Local-only mode works fine. To enable cloud: get key at bigmodel.cn → add 'export ZAI_API_KEY=...' to ~/.zshrc"
+  check_warn "ZAI_EMBED_API_KEY not set — cloud embedding-3 disabled (local BM25 only)" \
+    "To enable: set ZAI_EMBED_API_KEY in ~/.config/tacit-kb/env.sh (perm 600). See README §Quick-Start."
+fi
+echo ""
+
+# ── Check 6b: ZAI_CODING_API_KEY env ─────────────────────────────────────────
+echo "## Check 6b [REQUIRED for cloud]: ZAI_CODING_API_KEY — GLM-4.7 LLM compile"
+if [ -n "${ZAI_CODING_API_KEY:-}" ]; then
+  masked_coding="${ZAI_CODING_API_KEY:0:8}..."
+  check_pass "ZAI_CODING_API_KEY present (GLM-4.7 compile enabled, key: ${masked_coding})"
+else
+  check_warn "ZAI_CODING_API_KEY not set — GLM-4.7 LLM compile disabled (local-only mode)" \
+    "To enable: set ZAI_CODING_API_KEY in ~/.config/tacit-kb/env.sh. Uses GLM Coding Plan endpoint /api/coding/paas/v4."
 fi
 echo ""
 

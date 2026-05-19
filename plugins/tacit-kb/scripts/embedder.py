@@ -3,12 +3,12 @@
 embedder.py — Hybrid search: 智谱 embedding-3 dense (云端 API) + fastembed BM25 sparse (本地)
 ========================================================================================
 Sprint 11 P8-D1 CEO override (2026-05-13):
-  - 原 round-1: bge-m3 本地 model → 7.1GB wired memory 卡死 <user> MBP → pkill 止血
+  - 原 round-1: bge-m3 本地 model → 7.1GB wired memory 卡死 → pkill 止血 (CEO override 律 #1)
   - round-2: 改云端智谱 embedding-3 API (1024-dim) — 绝不下载本地 neural model
 
 Design:
   - Dense:  智谱 embedding-3 API (1024-dim cosine), endpoint /api/paas/v4/embeddings
-            key: ZAI_API_KEY env var (必先 source ~/.zshrc)
+            key: ZAI_EMBED_API_KEY env var (BigModel main 按量 key, source ~/.config/tacit-kb/env.sh)
             batch: ≤64 items per request, 0-concurrency serial
             sqlite cache: ~/.cache/tacit-kb-embeddings.db (hash→vector, 防重复调用)
             retry: 指数退避 2s/4s/8s, max 3 retry on 429/5xx
@@ -167,16 +167,24 @@ class _EmbedCache:
 # ─── Zhipu embedding-3 API client ────────────────────────────────────────────
 
 def _get_api_key() -> str:
-    """Load ZAI_API_KEY from environment.
+    """Load ZAI_EMBED_API_KEY from environment.
 
-    Callers must ensure `source ~/.zshrc` before running in a subprocess,
-    as snapshot environments do not inherit shell exports.
+    ZAI_EMBED_API_KEY must point to your BigModel main (按量) API key — NOT the
+    GLM Coding Plan key (ZAI_CODING_API_KEY).  embedding-3 is billed from the
+    BigModel main account; using a Coding Plan key will trigger HTTP 1113
+    (insufficient balance) because Coding Plan does not include embeddings.
+
+    Callers must ensure `source ~/.config/tacit-kb/env.sh` (or equivalent)
+    before running in a subprocess, as snapshot environments do not inherit
+    shell exports automatically (律 #5 — zsh snapshot 不 inherit).
     """
-    key = os.environ.get("ZAI_API_KEY", "")
+    key = os.environ.get("ZAI_EMBED_API_KEY", "")
     if not key:
         raise RuntimeError(
-            "ZAI_API_KEY not set. Run: source ~/.zshrc\n"
-            "Verify: echo $ZAI_API_KEY"
+            "ZAI_EMBED_API_KEY not set.\n"
+            "Run: source ~/.config/tacit-kb/env.sh\n"
+            "Verify: echo $ZAI_EMBED_API_KEY\n"
+            "See README §Quick-Start for layered env.sh setup."
         )
     return key
 

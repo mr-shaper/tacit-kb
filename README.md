@@ -30,7 +30,7 @@ tacit-kb implements the **Compound Engineering** principle: each piece of knowle
 | Python runtime | ≥ 3.11 (venv at `~/.venvs/tacit-kb/`) | `brew install python@3.11` |
 | Obsidian + obsidian-cli | any | `npm install -g obsidian-cli` |
 | jq | ≥ 1.6 | `brew install jq` |
-| Optional: Zhipu BigModel API key | — | `ZAI_API_KEY` env var |
+| Cloud mode: Zhipu BigModel API keys | — | `ZAI_EMBED_API_KEY` + `ZAI_CODING_API_KEY` (required for cloud embedding + LLM compile; see §Quick-Start below) |
 
 ### One-command setup
 
@@ -40,7 +40,7 @@ cd tacit-kb
 bash bootstrap.sh
 ```
 
-This runs 10 steps: precheck → Claude Code → Obsidian → Obsidian CLI → Python venv → deps → install → ZAI_API_KEY → doctor → welcome guide.
+This runs 10 steps: precheck → Claude Code → Obsidian → Obsidian CLI → Python venv → deps → install → ZAI key setup → doctor → welcome guide.
 
 ### Verify installation
 
@@ -48,7 +48,40 @@ This runs 10 steps: precheck → Claude Code → Obsidian → Obsidian CLI → P
 bash doctor.sh
 ```
 
-Expected: 5/5 PASS (or 4 PASS + 1 WARN if `ZAI_API_KEY` not set).
+Expected: 6/6 PASS in cloud mode (or 4 PASS + 2 WARN if ZAI keys not set — local-only BM25 mode).
+
+### Quick-Start: ZAI API Key Setup (required for cloud mode)
+
+tacit-kb uses **two separate API keys** for cloud features (sprint-14 split, prevents billing bleed between embedding and LLM usage):
+
+| Env var | Purpose | Endpoint | Where to get |
+|---------|---------|----------|-------------|
+| `ZAI_EMBED_API_KEY` | embedding-3 dense vectors | `/api/paas/v4` (BigModel main 按量) | [bigmodel.cn](https://bigmodel.cn) |
+| `ZAI_CODING_API_KEY` | GLM-4.7 LLM compile | `/api/coding/paas/v4` (Coding Plan) | [bigmodel.cn](https://bigmodel.cn) |
+
+**Important**: These two keys use **different billing endpoints** — using the wrong key triggers HTTP 1113 (insufficient balance). Do NOT use a single `ZAI_API_KEY` for both purposes.
+
+**Recommended setup (layered env.sh, perm 600):**
+
+```bash
+# Create secure env file
+mkdir -p ~/.config/tacit-kb
+cat > ~/.config/tacit-kb/env.sh << 'EOF'
+export ZAI_EMBED_API_KEY="<your-bigmodel-main-key>"
+export ZAI_CODING_API_KEY="<your-coding-plan-key>"
+EOF
+chmod 600 ~/.config/tacit-kb/env.sh
+
+# Source from your shell profile
+echo '[ -f "$HOME/.config/tacit-kb/env.sh" ] && source "$HOME/.config/tacit-kb/env.sh"' >> ~/.zshrc
+source ~/.config/tacit-kb/env.sh
+
+# Verify
+echo "EMBED: ${ZAI_EMBED_API_KEY:0:8}..."
+echo "CODING: ${ZAI_CODING_API_KEY:0:8}..."
+```
+
+Without these keys, tacit-kb runs in **local-only mode** (BM25 sparse search works, cloud embedding-3 + GLM-4.7 compile disabled).
 
 ---
 

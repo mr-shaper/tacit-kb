@@ -3,7 +3,7 @@
 #
 # 流程:
 #   1. 从 .queue/ 取 head N 个 prompt slug (compile_queue.py --list)
-#   2. 对每个 slug: pop prompt → 调 GLM-4.7 (ZAI_API_KEY) → 暂存 .queue/ratify/<slug>.json
+#   2. 对每个 slug: pop prompt → 调 GLM-4.7 (ZAI_CODING_API_KEY) → 暂存 .queue/ratify/<slug>.json
 #   3. 输出 ratify 摘要，等待用户 ratify (STDIN y/n)  [守 Invariant #1: 无 auto-write 标志]
 #   4. ratify 通过后: kb compile --write --domain D --summary '...' --concepts '[...]' --source slug
 #
@@ -99,7 +99,7 @@ r18_atomic_write_json() {
 }
 
 # ────────────────────────────────────────────────────────
-# GLM-4.7 LLM call (ZAI_API_KEY)
+# GLM-4.7 LLM call (ZAI_CODING_API_KEY)
 # ────────────────────────────────────────────────────────
 # Input:  prompt text (from .queue/<slug>.prompt)
 # Output: raw LLM response text to stdout
@@ -108,14 +108,16 @@ r18_atomic_write_json() {
 call_glm() {
     local prompt_text="$1"
 
-    if [ -z "${ZAI_API_KEY:-}" ]; then
-        echo "[ERROR] ZAI_API_KEY 未设置，无法调用 GLM-4.7" >&2
+    if [ -z "${ZAI_CODING_API_KEY:-}" ]; then
+        echo "[ERROR] ZAI_CODING_API_KEY 未设置，无法调用 GLM-4.7" >&2
+        echo "[ERROR] ZAI_CODING_API_KEY = GLM Coding Plan key (endpoint: /api/coding/paas/v4)" >&2
+        echo "[ERROR] Run: source ~/.config/tacit-kb/env.sh" >&2
         return 1
     fi
 
-    # 调用 GLM-4 API (智谱 AI, compatible with OpenAI chat format)
+    # 调用 GLM-4.7 API (智谱 AI coding endpoint, GLM Coding Plan 包年套餐 key)
     local api_url="https://open.bigmodel.cn/api/coding/paas/v4/chat/completions"
-    local model="glm-4-0520"
+    local model="glm-4.7"
 
     # 构建 JSON payload (via Python 防 shell 特殊字符)
     local payload
@@ -124,7 +126,7 @@ import sys, json, os
 
 prompt = sys.stdin.read()
 payload = {
-    "model": os.environ.get("GLM_MODEL", "glm-4-0520"),
+    "model": os.environ.get("GLM_MODEL", "glm-4.7"),
     "messages": [
         {
             "role": "system",
@@ -147,7 +149,7 @@ import sys, json, os
 
 prompt = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
 payload = {
-    "model": os.environ.get("GLM_MODEL", "glm-4-0520"),
+    "model": os.environ.get("GLM_MODEL", "glm-4.7"),
     "messages": [
         {
             "role": "system",
@@ -168,7 +170,7 @@ PYEOF
     # curl 调 GLM API
     local response
     response=$(curl -sS \
-        -H "Authorization: Bearer ${ZAI_API_KEY}" \
+        -H "Authorization: Bearer ${ZAI_CODING_API_KEY}" \
         -H "Content-Type: application/json" \
         -d "$payload" \
         "$api_url" \

@@ -158,32 +158,43 @@ banner "7/10" "Install tacit-kb entities to ~/.claude/"
 bash "$REPO_ROOT/install.sh" --force
 say "✓ Installation complete"
 
-# ── Step 8: ZAI_API_KEY setup (optional) ─────────────────────────────────────
-banner "8/10" "ZAI_API_KEY setup (optional — BigModel cloud LLM)"
-say "ZAI_API_KEY enables: embedding-3 dense vectors + GLM-4 Flash LLM (bigmodel.cn)."
-say "Without it, tacit-kb runs in local-only mode (BM25 sparse search, no cloud compile)."
+# ── Step 8: ZAI key setup (required for cloud mode) ──────────────────────────
+banner "8/10" "ZAI key setup — BigModel cloud embedding + GLM Coding LLM"
+say "tacit-kb cloud mode requires TWO separate API keys (sprint-14 split,律 #7):"
+say "  ZAI_EMBED_API_KEY  — BigModel main 按量 key (bigmodel.cn) for embedding-3"
+say "  ZAI_CODING_API_KEY — GLM Coding Plan key (bigmodel.cn/api/coding) for GLM-4.7 LLM"
+say ""
+say "Without these keys, tacit-kb runs in local-only mode (BM25 sparse, no cloud compile)."
+say "Recommended: use layered env.sh stored at ~/.config/tacit-kb/env.sh (perm 600)."
+say ""
+say "Example env.sh:"
+say "  export ZAI_EMBED_API_KEY=\"<your-bigmodel-main-key>\""
+say "  export ZAI_CODING_API_KEY=\"<your-coding-plan-key>\""
+say ""
+say "Then add to your shell profile:"
+say "  echo '[ -f \"\$HOME/.config/tacit-kb/env.sh\" ] && source \"\$HOME/.config/tacit-kb/env.sh\"' >> ~/.zshrc"
 say ""
 
-if [ -n "${ZAI_API_KEY:-}" ]; then
-  say "ZAI_API_KEY already set in current env — skipping prompt"
-elif grep -q "ZAI_API_KEY" "$HOME/.zshrc" 2>/dev/null; then
-  say "ZAI_API_KEY already present in ~/.zshrc — skipping"
-elif grep -q "ZAI_API_KEY" "$HOME/.bashrc" 2>/dev/null || grep -q "ZAI_API_KEY" "$HOME/.bash_profile" 2>/dev/null; then
-  say "ZAI_API_KEY already present in bash profile — skipping"
+# Check for already-configured split keys
+_embed_ok=0
+_coding_ok=0
+[ -n "${ZAI_EMBED_API_KEY:-}" ] && _embed_ok=1
+[ -n "${ZAI_CODING_API_KEY:-}" ] && _coding_ok=1
+
+# Fallback: check if layered env.sh exists and source it
+if [ -f "$HOME/.config/tacit-kb/env.sh" ]; then
+  # shellcheck source=/dev/null
+  source "$HOME/.config/tacit-kb/env.sh"
+  [ -n "${ZAI_EMBED_API_KEY:-}" ] && _embed_ok=1
+  [ -n "${ZAI_CODING_API_KEY:-}" ] && _coding_ok=1
+fi
+
+if [ "$_embed_ok" -eq 1 ] && [ "$_coding_ok" -eq 1 ]; then
+  say "✓ ZAI_EMBED_API_KEY and ZAI_CODING_API_KEY already set — cloud mode ready"
 else
-  if [ -t 0 ]; then
-    read -r -p "Enter ZAI_API_KEY (from bigmodel.cn) or press Enter to skip: " _zai_key
-    if [ -n "${_zai_key:-}" ]; then
-      echo "export ZAI_API_KEY=\"$_zai_key\"" >> "$HOME/.zshrc"
-      say "ZAI_API_KEY added to ~/.zshrc — open a new terminal or run: source ~/.zshrc"
-    else
-      say "Skipped ZAI_API_KEY. You can add it later:"
-      say "  echo 'export ZAI_API_KEY=\"<key>\"' >> ~/.zshrc && source ~/.zshrc"
-    fi
-  else
-    say "Non-interactive shell detected — skipping ZAI_API_KEY prompt."
-    say "Set manually: export ZAI_API_KEY=<key> (or add to ~/.zshrc)"
-  fi
+  [ "$_embed_ok" -eq 0 ] && warn "ZAI_EMBED_API_KEY not set (embedding-3 disabled)"
+  [ "$_coding_ok" -eq 0 ] && warn "ZAI_CODING_API_KEY not set (GLM-4.7 compile disabled)"
+  say "See README §Quick-Start for layered env.sh setup instructions."
 fi
 
 # ── Step 9: Run doctor.sh ─────────────────────────────────────────────────────
