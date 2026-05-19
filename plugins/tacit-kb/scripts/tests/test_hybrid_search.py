@@ -297,13 +297,13 @@ class TestEmbedderSessionMocked(unittest.TestCase):
 class TestLiveAPI(unittest.TestCase):
     """Case 5: Real API call (≤3 queries total, ~¥0 cost).
 
-    Skipped if ZAI_API_KEY not set (CI environments without key).
+    Skipped if ZAI_EMBED_API_KEY not set (CI environments without key).
     """
 
     def setUp(self):
-        self._key = os.environ.get("ZAI_API_KEY", "")
+        self._key = os.environ.get("ZAI_EMBED_API_KEY", "")
         if not self._key:
-            self.skipTest("ZAI_API_KEY not set — skipping live API test")
+            self.skipTest("ZAI_EMBED_API_KEY not set — skipping live API test")
 
     def test_embed_returns_1024_dim(self):
         """DONE verify #1: embed() → 1024-dim vector."""
@@ -415,7 +415,7 @@ def run_recall_eval(eval_json_path: Optional[str] = None, limit: int = 50):
             ("P10 P9 P8 P7 PUA topology", [3]),
             ("skill shelf SKILL.md discovery", [2]),
             ("CEO override sprint 11 cloud API", [0]),
-            ("GLM zhipu api key ZAI_API_KEY", [0]),
+            ("GLM zhipu api key ZAI_EMBED_API_KEY", [0]),
             ("batch endpoint 64 items request", [0]),
             ("cache hit miss API call avoidance", [0]),
             ("sqlite database hash key vector", [0]),
@@ -542,8 +542,8 @@ def run_recall_eval(eval_json_path: Optional[str] = None, limit: int = 50):
 if __name__ == "__main__":
     # Check if running recall eval
     if "--recall-eval" in sys.argv:
-        if not os.environ.get("ZAI_API_KEY"):
-            print("ERROR: source ~/.zshrc first (ZAI_API_KEY needed)")
+        if not os.environ.get("ZAI_EMBED_API_KEY"):
+            print("ERROR: source ~/.zshrc first (ZAI_EMBED_API_KEY needed)")
             sys.exit(1)
         run_recall_eval(limit=50)
         sys.exit(0)

@@ -138,7 +138,7 @@ payload = {
         }
     ],
     "temperature": 0.1,
-    "max_tokens": 4096
+    "max_tokens": 16384
 }
 print(json.dumps(payload, ensure_ascii=False))
 PYEOF
@@ -161,7 +161,7 @@ payload = {
         }
     ],
     "temperature": 0.1,
-    "max_tokens": 4096
+    "max_tokens": 16384
 }
 print(json.dumps(payload, ensure_ascii=False))
 PYEOF

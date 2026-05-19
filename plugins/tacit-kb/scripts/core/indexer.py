@@ -62,8 +62,9 @@ def rebuild_master_index(kb_dir: Path = KB_DIR):
                 for f in d.glob("*.md"):
                     m, _ = read_frontmatter(f)
                     u = m.get("updated", m.get("created", ""))
-                    if u > latest:
-                        latest = u
+                    # sprint 17 fix: coerce to str 防 datetime.date vs str 类型 mismatch
+                    if str(u) > str(latest):
+                        latest = str(u)
         
         if sum_count + con_count > 0:
             lines.append(f"| {domain} | {sum_count} | {con_count} | {latest} |")
