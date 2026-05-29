@@ -35,7 +35,7 @@ tacit-kb implements the **Compound Engineering** principle: each piece of knowle
 ### One-command setup
 
 ```bash
-git clone https://github.com/<your-github-username>/tacit-kb.git
+git clone https://github.com/mr-shaper/tacit-kb.git
 cd tacit-kb
 bash bootstrap.sh
 ```

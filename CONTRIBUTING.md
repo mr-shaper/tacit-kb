@@ -15,7 +15,7 @@ bash doctor.sh
 
 1. Clone the repo and run bootstrap:
    ```bash
-   git clone https://github.com/<your-github-username>/tacit-kb.git
+   git clone https://github.com/mr-shaper/tacit-kb.git
    cd tacit-kb
    bash bootstrap.sh
    ```

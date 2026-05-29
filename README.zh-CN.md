@@ -37,7 +37,7 @@ tacit-kb 实现了 **Compound Engineering（复利工程）** 原则：每一条
 ### 一键安装
 
 ```bash
-git clone https://github.com/<your-github-username>/tacit-kb.git
+git clone https://github.com/mr-shaper/tacit-kb.git
 cd tacit-kb
 bash bootstrap.sh
 ```

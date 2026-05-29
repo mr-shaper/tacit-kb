@@ -28,7 +28,7 @@ brew install node
 ## Step 2: Clone and Bootstrap
 
 ```bash
-git clone https://github.com/<your-github-username>/tacit-kb.git
+git clone https://github.com/mr-shaper/tacit-kb.git
 cd tacit-kb
 bash bootstrap.sh
 ```
