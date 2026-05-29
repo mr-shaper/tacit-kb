@@ -18,12 +18,14 @@ TIMESTAMP_HUMAN="$(date '+%Y-%m-%d %H:%M:%S')"
 TIMESTAMP_SLUG="$(date '+%Y-%m-%d')"
 
 # ── hostname detect ───────────────────────────────────────────────────────────
+# Configure SECONDARY_HOST in your env (e.g. ~/.zshrc) to identify the secondary host:
+#   export SECONDARY_HOST="my-other-machine.local"
 HOSTNAME="$(python3 -c 'import socket; print(socket.gethostname())')"
-if echo "$HOSTNAME" | grep -qi "<hostname>"; then
-  AUTHOR_PEER="mini"
+if [[ -n "${SECONDARY_HOST:-}" ]] && echo "$HOSTNAME" | grep -qi "$SECONDARY_HOST"; then
+  AUTHOR_PEER="secondary"
   KB_DIR="$KB_MINI"
 else
-  AUTHOR_PEER="mbp"
+  AUTHOR_PEER="primary"
   KB_DIR="$KB_MBP"
 fi
 

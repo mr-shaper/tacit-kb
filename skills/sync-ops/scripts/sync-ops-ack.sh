@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sync-ops-ack.sh
 # Step 6a of 6-step process: update SOP MD frontmatter status=done + append acked_by
-# Usage: bash sync-ops-ack.sh <sop-md-path> [mbp|mini]
+# Usage: bash sync-ops-ack.sh <sop-md-path> [primary|secondary]
 #        peer arg is optional; auto-detected from hostname if omitted
 
 set -euo pipefail
@@ -27,14 +27,15 @@ if [[ ! -f "$SOP_PATH" ]]; then
 fi
 
 # ── hostname detect (if peer not supplied) ────────────────────────────────────
+# Configure SECONDARY_HOST in your env (e.g. ~/.zshrc) to identify the secondary host.
 if [[ -n "$PEER_ARG" ]]; then
   PEER="$PEER_ARG"
 else
   HOSTNAME="$(python3 -c 'import socket; print(socket.gethostname())')"
-  if echo "$HOSTNAME" | grep -qi "<hostname>"; then
-    PEER="mini"
+  if [[ -n "${SECONDARY_HOST:-}" ]] && echo "$HOSTNAME" | grep -qi "$SECONDARY_HOST"; then
+    PEER="secondary"
   else
-    PEER="mbp"
+    PEER="primary"
   fi
 fi
 

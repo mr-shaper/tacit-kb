@@ -1,6 +1,6 @@
 {
   "name": "tacit-kb",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tacit Knowledge Base — AI-powered knowledge compilation, distillation, and retrieval engine for Claude Code.",
   "license": "MIT",
   "homepage": "https://github.com/<your-github-username>/tacit-kb",
@@ -60,7 +60,14 @@
       "name": "scripts/kb-utils",
       "path": "scripts/",
       "type": "utility-scripts",
-      "description": "Standalone utility scripts: kb-batch-compile, kb-ingest-compile, kb-bak-cleanup",
+      "description": "Standalone utility scripts: kb-batch-compile, kb-ingest-compile, kb-bak-cleanup, kb-compile-sweep, kb-ratify-nudge",
+      "scripts": [
+        "kb-batch-compile.sh",
+        "kb-ingest-compile.sh",
+        "kb-bak-cleanup.sh",
+        "kb-compile-sweep.sh",
+        "kb-ratify-nudge.sh"
+      ],
       "deps": [
         "bash>=5",
         "jq",

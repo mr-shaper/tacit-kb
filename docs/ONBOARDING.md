@@ -105,6 +105,29 @@ python3 ~/.claude/plugins/tacit-kb/scripts/kb.py wakeup
 
 ---
 
+## Optional: Daily Compile Cron
+
+You can schedule `kb-compile-sweep.sh` to automatically enqueue uncompiled raw entries each day. This is optional — the compile step still requires human/AI ratify (Invariant #1), so no writes happen unattended.
+
+```bash
+# Open crontab
+crontab -e
+
+# Add: run sweep at 6 AM daily (log to ~/tmp/kb-sweep.log)
+0 6 * * * bash "$HOME/.claude/scripts/kb-compile-sweep.sh" >> "$HOME/tmp/kb-sweep.log" 2>&1
+```
+
+After the cron runs, check and ratify queued items:
+
+```bash
+bash ~/.claude/scripts/kb-batch-compile.sh --list-ratify
+bash ~/.claude/scripts/kb-ratify-nudge.sh
+```
+
+**Note**: The cron only populates `.queue/`. No KB writes happen without explicit `--do-ratify`.
+
+---
+
 ## Troubleshooting
 
 **"kb.py: command not found"**

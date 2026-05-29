@@ -29,16 +29,14 @@ _DOMAINS_FALLBACK = frozenset({
 
 
 def _load_domains_from_config(kb_dir: Optional[Path] = None) -> frozenset:
-    """从 config.json 动态读取合法域列表，fallback 到 _DOMAINS_FALLBACK。"""
+    """Load valid domain list from config.json; fallback to _DOMAINS_FALLBACK."""
     if kb_dir is None:
-        # 尝试默认路径（cmd_helpers 同等逻辑）
-        import socket
-        _hostname = socket.gethostname()
+        # Default path: single-host public release uses "knowledge-base".
+        # Override via TACIT_KB_DIR env var for testing or multi-host setups.
+        import os
+        kb_override = os.environ.get("TACIT_KB_DIR")
         icloud = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/AI/Claude"
-        if "<HOSTNAME>" in _hostname or "<hostname>" in _hostname.lower():
-            kb_dir = icloud / "knowledge-base-secondary"
-        else:
-            kb_dir = icloud / "knowledge-base"
+        kb_dir = icloud / (kb_override if kb_override else "knowledge-base")
     config_path = Path(kb_dir) / "config.json"
     try:
         with open(config_path, encoding="utf-8") as f:

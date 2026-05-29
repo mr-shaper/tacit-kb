@@ -1,7 +1,8 @@
 """compile_queue.py — tacit-kb compile batch queue manager
 
-维护 .queue/<slug>.prompt 文件队列，供 kb compile --queue-prepare-all / kb-batch-compile.sh 使用。
-写操作全部走 R18 atomic write (mktemp + trap EXIT + size check + atomic mv).
+Manages .queue/<slug>.prompt file queue for kb-batch-compile.sh (unified entry point).
+[DEPRECATED ref: kb compile --queue-prepare-all → replaced by kb-compile-sweep.sh]
+All writes use R18 atomic write (mktemp + trap EXIT + size check + atomic mv).
 
 用法:
   python3 compile_queue.py --list             列出队列中所有 prompt slug
@@ -24,7 +25,6 @@ import argparse
 import json
 import os
 import re
-import socket
 import sys
 import tempfile
 from pathlib import Path
@@ -34,16 +34,11 @@ from typing import Optional
 # 路径解析
 # ────────────────────────────────────────────────────────
 ICLOUD_BASE = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/AI/Claude"
-_hostname = socket.gethostname()
-if "<HOSTNAME>" in _hostname or "<hostname>" in _hostname.lower():
-    _KB_DIR = ICLOUD_BASE / "knowledge-base-secondary"
-else:
-    _KB_DIR = ICLOUD_BASE / "knowledge-base"
 
-# .queue 目录与 kb_dir 同级（在 kb_dir 内），便于 iCloud sync
-# 允许外部通过 TACIT_KB_DIR 环境变量覆盖（测试用）
+# Single-host public release: KB_DIR defaults to "knowledge-base" under ICLOUD_BASE.
+# Override via TACIT_KB_DIR env var for testing or custom knowledge-base paths.
 _KB_OVERRIDE = os.environ.get("TACIT_KB_DIR")
-KB_DIR: Path = Path(_KB_OVERRIDE) if _KB_OVERRIDE else _KB_DIR
+KB_DIR: Path = Path(_KB_OVERRIDE) if _KB_OVERRIDE else (ICLOUD_BASE / "knowledge-base")
 QUEUE_DIR: Path = KB_DIR / ".queue"
 
 

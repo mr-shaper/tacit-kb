@@ -1,27 +1,27 @@
 #!/bin/bash
 # kb-batch-compile.sh — tacit-kb batch compile: .queue/ → LLM → ratify → write
 #
-# 流程:
-#   1. 从 .queue/ 取 head N 个 prompt slug (compile_queue.py --list)
-#   2. 对每个 slug: pop prompt → 调 GLM-4.7 (ZAI_CODING_API_KEY) → 暂存 .queue/ratify/<slug>.json
-#   3. 输出 ratify 摘要，等待用户 ratify (STDIN y/n)  [守 Invariant #1: 无 auto-write 标志]
-#   4. ratify 通过后: kb compile --write --domain D --summary '...' --concepts '[...]' --source slug
+# Flow:
+#   1. Fetch head N prompt slugs from .queue/ (compile_queue.py --list)
+#   2. For each slug: pop prompt → call LLM (ZAI_CODING_API_KEY) → stage to .queue/ratify/<slug>.json
+#   3. Print ratify summary, wait for user ratify (STDIN y/n)  [Invariant #1: no auto-write flag]
+#   4. After ratify: kb compile --write --domain D --summary '...' --concepts '[...]' --source slug
 #
-# Invariant #1 AI-in-the-loop: 无 auto_write / --auto 标志 — write 阶段仍需人工/AI ratify
-# R18 atomic write (6 子条): 所有 .json 暂存文件走 mktemp → trap → size check → validate → atomic mv
+# Invariant #1 AI-in-the-loop: no auto_write / --auto flag — write stage still requires human/AI ratify
+# R18 atomic write (6 sub-rules): all .json staging files use mktemp → trap → size check → validate → atomic mv
 #
-# 用法:
-#   bash kb-batch-compile.sh                     处理全部 .queue/
-#   bash kb-batch-compile.sh --limit 5           最多处理 5 个
-#   bash kb-batch-compile.sh --domain ai-systems 只处理指定域
-#   bash kb-batch-compile.sh --dry-run           仅预览 .queue/ 内容，不调 API
-#   bash kb-batch-compile.sh --list-ratify       列出待 ratify 的暂存 JSON
-#   bash kb-batch-compile.sh --do-ratify <slug>  对指定 slug 执行 ratify → kb compile --write
+# Usage:
+#   bash kb-batch-compile.sh                     process entire .queue/
+#   bash kb-batch-compile.sh --limit 5           process at most 5
+#   bash kb-batch-compile.sh --domain ai-systems process specified domain only
+#   bash kb-batch-compile.sh --dry-run           preview .queue/ contents, no API call
+#   bash kb-batch-compile.sh --list-ratify       list staged JSON files awaiting ratify
+#   bash kb-batch-compile.sh --do-ratify <slug>  ratify specified slug → kb compile --write
 
 set -euo pipefail
 
 # ────────────────────────────────────────────────────────
-# 路径常量
+# Path constants
 # ────────────────────────────────────────────────────────
 TACIT_KB_SCRIPTS="$HOME/.claude/plugins/tacit-kb/scripts"
 VENV_PYTHON="$HOME/.venvs/tacit-kb/bin/python3"
@@ -29,18 +29,14 @@ KB_PY="$TACIT_KB_SCRIPTS/kb.py"
 QUEUE_PY="$TACIT_KB_SCRIPTS/compile_queue.py"
 ICLOUD_AI="$HOME/Library/Mobile Documents/com~apple~CloudDocs/AI/Claude"
 
-# hostname-aware KB_DIR (R19 律 双机不对称)
-_hostname=$(hostname)
-if echo "$_hostname" | grep -qiE "<hostname>"; then
-    KB_DIR="$ICLOUD_AI/knowledge-base-secondary"
-else
-    KB_DIR="$ICLOUD_AI/knowledge-base"
-fi
+# KB_DIR: defaults to "knowledge-base". Override via TACIT_KB_DIR env var for
+# custom paths or multi-host setups.
+KB_DIR="${TACIT_KB_DIR:-$ICLOUD_AI/knowledge-base}"
 
 QUEUE_DIR="$KB_DIR/.queue"
 RATIFY_DIR="$QUEUE_DIR/ratify"
 
-# Python 解释器: venv 优先, 否则 fallback system python3
+# Python interpreter: prefer venv, fallback to system python3
 if [ -x "$VENV_PYTHON" ]; then
     PYTHON="$VENV_PYTHON"
 else
@@ -50,25 +46,25 @@ fi
 # ────────────────────────────────────────────────────────
 # R18 atomic write helpers
 # ────────────────────────────────────────────────────────
-# ① mktemp (macOS-portable TMPDIR-aware, 不用 -t flag)
+# ① mktemp (macOS-portable TMPDIR-aware, no -t flag)
 # ② trap signal cleanup EXIT INT TERM HUP (4 signal cover)
 # ③ size > 0 check
 # ④ json validate (python3 json.loads)
 # ⑤ atomic mv (os.replace = rename(2))
-# ⑥ 同源 sub script 全 audit — 本脚本唯一写路径
+# ⑥ same-source sub script full audit — this script is the sole write path
 
 r18_atomic_write_json() {
     local target="$1"
     local content="$2"
 
-    # ① mktemp — 同文件系统保证 rename(2) 原子
+    # ① mktemp — same filesystem guarantees rename(2) atomicity
     local tmpdir
     tmpdir=$(dirname "$target")
     mkdir -p "$tmpdir"
     local TMPFILE
     TMPFILE=$(mktemp "${tmpdir}/.ratify-XXXXXX.tmp")
 
-    # ② trap signal cleanup (4 signal)
+    # ② trap signal cleanup (4 signals)
     trap 'rm -f "$TMPFILE"' EXIT INT TERM HUP
 
     # write content to tmpfile
@@ -99,7 +95,7 @@ r18_atomic_write_json() {
 }
 
 # ────────────────────────────────────────────────────────
-# GLM-4.7 LLM call (ZAI_CODING_API_KEY)
+# LLM call (ZAI_CODING_API_KEY)
 # ────────────────────────────────────────────────────────
 # Input:  prompt text (from .queue/<slug>.prompt)
 # Output: raw LLM response text to stdout
@@ -109,41 +105,14 @@ call_glm() {
     local prompt_text="$1"
 
     if [ -z "${ZAI_CODING_API_KEY:-}" ]; then
-        echo "[ERROR] ZAI_CODING_API_KEY 未设置，无法调用 GLM-4.7" >&2
-        echo "[ERROR] ZAI_CODING_API_KEY = GLM Coding Plan key (endpoint: /api/coding/paas/v4)" >&2
-        echo "[ERROR] Run: source ~/.config/tacit-kb/env.sh" >&2
+        echo "[ERROR] ZAI_CODING_API_KEY not set — cannot call LLM API" >&2
         return 1
     fi
 
-    # 调用 GLM-4.7 API (智谱 AI coding endpoint, GLM Coding Plan 包年套餐 key)
     local api_url="https://open.bigmodel.cn/api/coding/paas/v4/chat/completions"
-    local model="glm-4.7"
 
-    # 构建 JSON payload (via Python 防 shell 特殊字符)
+    # Build JSON payload via Python to safely handle shell special chars
     local payload
-    payload=$("$PYTHON" - << 'PYEOF'
-import sys, json, os
-
-prompt = sys.stdin.read()
-payload = {
-    "model": os.environ.get("GLM_MODEL", "glm-4.7"),
-    "messages": [
-        {
-            "role": "system",
-            "content": "你是 tacit-kb 编译助手。严格按照指令输出 SUMMARY_JSON 和 CONCEPTS_JSON，不添加额外说明。"
-        },
-        {
-            "role": "user",
-            "content": prompt
-        }
-    ],
-    "temperature": 0.1,
-    "max_tokens": 16384
-}
-print(json.dumps(payload, ensure_ascii=False))
-PYEOF
-)
-    # 将 prompt 传给 Python stdin
     payload=$("$PYTHON" - "$prompt_text" << 'PYEOF'
 import sys, json, os
 
@@ -153,7 +122,7 @@ payload = {
     "messages": [
         {
             "role": "system",
-            "content": "你是 tacit-kb 编译助手。严格按照 SUMMARY_JSON: 和 CONCEPTS_JSON: 格式输出，不添加其他内容。"
+            "content": "You are a tacit-kb compile assistant. Output strictly in SUMMARY_JSON: and CONCEPTS_JSON: format, no extra commentary."
         },
         {
             "role": "user",
@@ -167,7 +136,7 @@ print(json.dumps(payload, ensure_ascii=False))
 PYEOF
 )
 
-    # curl 调 GLM API
+    # Call LLM API
     local response
     response=$(curl -sS \
         -H "Authorization: Bearer ${ZAI_CODING_API_KEY}" \
@@ -178,11 +147,11 @@ PYEOF
 
     local exit_code=$?
     if [ $exit_code -ne 0 ]; then
-        echo "[ERROR] curl 失败 (exit=$exit_code)" >&2
+        echo "[ERROR] curl failed (exit=$exit_code)" >&2
         return 1
     fi
 
-    # 提取 content 字段
+    # Extract content field
     local content
     content=$("$PYTHON" -c "
 import sys, json
@@ -190,7 +159,7 @@ r = json.loads(sys.stdin.read())
 if 'choices' in r and r['choices']:
     print(r['choices'][0]['message']['content'])
 else:
-    print('[ERROR] 无效响应: ' + json.dumps(r)[:200], file=sys.stderr)
+    print('[ERROR] invalid response: ' + json.dumps(r)[:200], file=sys.stderr)
     sys.exit(1)
 " <<< "$response")
 
@@ -202,20 +171,22 @@ else:
 # ────────────────────────────────────────────────────────
 parse_llm_response() {
     local response_text="$1"
-    # 提取两段 JSON，输出为 {"summary": ..., "concepts": ...} 的 JSON
+    # Extract two JSON blocks, output as {"summary": ..., "concepts": ...}
     #
-    # Fix (P7-Fix-Parse 2026-05-16):
-    #   Bug 1: outer ```json / ``` fence wraps entire LLM response → strip first
-    #   Bug 2: CONCEPTS_JSON (last block) never extracted because re.MULTILINE +
-    #          lazy ([\s\S]*?) + (?=\n...\Z) lookahead fails when content ends
-    #          without trailing newline → remove re.MULTILINE so \Z = true end-of-string
+    # Triple-path dual-compat parser:
+    #   Path 1 (primary):  ===SUMMARY_BEGIN=== / ===SUMMARY_END=== separator
+    #   Path 2 (fallback): legacy SUMMARY_JSON: / CONCEPTS_JSON: marker
+    #   Path 3 (fallback): balanced bracket scan — first {…} + first […] (worst-case LLM drift)
+    #
+    # Bug 1 fix: strip outer ```json...``` fence wrapping entire response first
+    # Bug 2 fix: no re.MULTILINE so \Z = true end-of-string (catches last CONCEPTS_JSON block)
     "$PYTHON" - "$response_text" << 'PYEOF'
 import sys, json, re
 
 text = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
 
 def strip_outer_fence(text):
-    """Bug 1 fix: strip outer ```json...``` or ```...``` fence wrapping entire response."""
+    """Strip outer ```json...``` or ```...``` fence wrapping entire response."""
     stripped = text.strip()
     m = re.match(r'^```[a-zA-Z]*\s*\n([\s\S]*?)\n```\s*$', stripped)
     if m:
@@ -223,37 +194,98 @@ def strip_outer_fence(text):
     return text
 
 def extract_json_block(text, marker):
-    """Extract JSON block after a marker line.
-
-    Bug 1 fix: strip outer fence FIRST before searching for marker.
-    Bug 2 fix: no re.MULTILINE flag — \\Z anchors to true end-of-string,
-               allowing lazy quantifier to capture the last (CONCEPTS_JSON) block.
-    """
+    """Extract JSON block after a legacy marker line."""
     text = strip_outer_fence(text)
-    # No re.MULTILINE: \Z = end of entire string (not end of line)
     pattern = rf'{re.escape(marker)}\s*\n([\s\S]*?)(?=\nCONCEPTS_JSON:|\nSUMMARY_JSON:|\n---|\Z)'
     m = re.search(pattern, text)
     if m:
         block = m.group(1).strip()
-        # Defensive: strip inner ```json ... ``` fences
         block = re.sub(r'^```(?:json)?\s*', '', block)
         block = re.sub(r'\s*```\s*$', '', block)
         return block.strip()
     return None
 
-summary_str = extract_json_block(text, "SUMMARY_JSON:")
-concepts_str = extract_json_block(text, "CONCEPTS_JSON:")
+def extract_separator_block(text, begin_marker, end_marker):
+    """Path 1: extract content between ===BEGIN=== / ===END=== separator lines."""
+    text = strip_outer_fence(text)
+    pattern = re.escape(begin_marker) + r'\s*\n([\s\S]*?)\n' + re.escape(end_marker)
+    m = re.search(pattern, text)
+    if m:
+        block = m.group(1).strip()
+        block = re.sub(r'^```(?:json)?\s*', '', block)
+        block = re.sub(r'\s*```\s*$', '', block)
+        return block.strip()
+    return None
+
+def parse_balanced(text, open_char, close_char):
+    """Path 3: scan text for first balanced {…} or […] JSON block.
+
+    State machine handles strings (skip brackets inside strings, handle escapes).
+    Returns the matched substring, or None if not found.
+    """
+    start = None
+    counter = 0
+    in_string = False
+    escape_next = False
+
+    for i, ch in enumerate(text):
+        if escape_next:
+            escape_next = False
+            continue
+        if in_string:
+            if ch == '\\':
+                escape_next = True
+            elif ch == '"':
+                in_string = False
+            continue
+        # outside string
+        if ch == '"':
+            in_string = True
+            continue
+        if ch == open_char:
+            if start is None:
+                start = i
+            counter += 1
+        elif ch == close_char:
+            if start is not None:
+                counter -= 1
+                if counter == 0:
+                    return text[start:i+1]
+    return None
+
+# ── Path 1: separator format ──────────────────────────────────────────────────
+summary_str = extract_separator_block(text, "===SUMMARY_BEGIN===", "===SUMMARY_END===")
+concepts_str = extract_separator_block(text, "===CONCEPTS_BEGIN===", "===CONCEPTS_END===")
+
+path_used = "path1_separator"
+
+# ── Path 2: legacy marker format ─────────────────────────────────────────────
+if not summary_str or not concepts_str:
+    summary_str = extract_json_block(text, "SUMMARY_JSON:")
+    concepts_str = extract_json_block(text, "CONCEPTS_JSON:")
+    path_used = "path2_legacy_marker"
+
+# ── Path 3: balanced bracket fallback ────────────────────────────────────────
+if not summary_str or not concepts_str:
+    clean = strip_outer_fence(text)
+    summary_str = parse_balanced(clean, '{', '}')
+    if summary_str:
+        obj_end = clean.find(summary_str) + len(summary_str)
+        concepts_str = parse_balanced(clean[obj_end:], '[', ']')
+    else:
+        concepts_str = parse_balanced(clean, '[', ']')
+    path_used = "path3_balanced_bracket"
 
 if not summary_str or not concepts_str:
-    print(f"[ERROR] 无法从 LLM 响应提取 SUMMARY_JSON/CONCEPTS_JSON", file=sys.stderr)
-    print(f"响应片段: {text[:300]}", file=sys.stderr)
+    print("[ERROR] Failed to extract SUMMARY_JSON/CONCEPTS_JSON (all 3 paths failed)", file=sys.stderr)
+    print(f"Response excerpt: {text[:300]}", file=sys.stderr)
     sys.exit(1)
 
 try:
     summary = json.loads(summary_str)
     concepts = json.loads(concepts_str)
 except json.JSONDecodeError as e:
-    print(f"[ERROR] JSON 解析失败: {e}", file=sys.stderr)
+    print(f"[ERROR] JSON parse failed ({path_used}): {e}", file=sys.stderr)
     print(f"summary_str={summary_str[:200]}", file=sys.stderr)
     print(f"concepts_str={concepts_str[:200]}", file=sys.stderr)
     sys.exit(1)
@@ -271,7 +303,7 @@ show_ratify_preview() {
     local ratify_file="$2"
     echo ""
     echo "═══════════════════════════════════════════════════════════"
-    echo "  Ratify 预览: $slug"
+    echo "  Ratify preview: $slug"
     echo "═══════════════════════════════════════════════════════════"
     "$PYTHON" - "$ratify_file" << 'PYEOF'
 import sys, json
@@ -283,12 +315,12 @@ with open(f) as fh:
 summary = json.loads(data.get("summary", "{}"))
 concepts = json.loads(data.get("concepts", "[]"))
 
-print(f"  焦点意识: {summary.get('focal', '(无)')}")
-print(f"  附属意识: {', '.join(summary.get('subsidiary', []))[:100]}")
-print(f"  概念数量: {len(concepts)}")
+print(f"  focal awareness   : {summary.get('focal', '(none)')}")
+print(f"  subsidiary        : {', '.join(summary.get('subsidiary', []))[:100]}")
+print(f"  concept count     : {len(concepts)}")
 if concepts:
     names = [c.get('name', '') for c in concepts[:5]]
-    print(f"  概念列表: {', '.join(names)}")
+    print(f"  concepts (top 5)  : {', '.join(names)}")
 print()
 PYEOF
 }
@@ -303,7 +335,7 @@ main() {
     local list_ratify=0
     local do_ratify_slug=""
 
-    # 解析参数
+    # Parse args
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --limit)       limit="$2"; shift 2 ;;
@@ -314,16 +346,16 @@ main() {
             --help|-h)
                 grep "^# " "$0" | head -15 | sed 's/^# //'
                 exit 0 ;;
-            *) echo "未知参数: $1" >&2; exit 1 ;;
+            *) echo "Unknown arg: $1" >&2; exit 1 ;;
         esac
     done
 
-    # --list-ratify: 列出 .queue/ratify/ 下待 ratify 的 JSON
+    # --list-ratify: list pending JSON files in .queue/ratify/
     if [ "$list_ratify" -eq 1 ]; then
         if [ ! -d "$RATIFY_DIR" ] || [ -z "$(ls -A "$RATIFY_DIR" 2>/dev/null)" ]; then
-            echo "(无待 ratify 文件)"
+            echo "(no pending ratify files)"
         else
-            echo "待 ratify 文件:"
+            echo "Pending ratify files:"
             ls "$RATIFY_DIR"/*.json 2>/dev/null | while read -r f; do
                 echo "  $(basename "$f" .json)"
             done
@@ -331,19 +363,19 @@ main() {
         exit 0
     fi
 
-    # --do-ratify <slug>: 对指定 slug 执行 kb compile --write
+    # --do-ratify <slug>: run kb compile --write for specified slug
     if [ -n "$do_ratify_slug" ]; then
         local ratify_file="$RATIFY_DIR/${do_ratify_slug}.json"
         if [ ! -f "$ratify_file" ]; then
-            echo "❌ ratify 文件不存在: $ratify_file" >&2
+            echo "[ERROR] ratify file not found: $ratify_file" >&2
             exit 1
         fi
 
-        # 提取 domain 和 source slug (格式: <domain>__<raw_slug>)
+        # Extract domain and source slug (format: <domain>__<raw_slug>)
         local domain="${do_ratify_slug%%__*}"
         local raw_slug="${do_ratify_slug#*__}"
         if [ "$domain" = "$do_ratify_slug" ]; then
-            echo "❌ slug 格式错误 (需要 <domain>__<raw_slug>): $do_ratify_slug" >&2
+            echo "[ERROR] slug format invalid (expected <domain>__<raw_slug>): $do_ratify_slug" >&2
             exit 1
         fi
 
@@ -359,7 +391,7 @@ print(d.get('concepts',''))
         local summary_json="${parsed%%---SPLIT---*}"
         local concepts_json="${parsed##*---SPLIT---}"
 
-        echo "▶ 写入 wiki: [$domain] $raw_slug"
+        echo "[WRITE] domain=[$domain] slug=$raw_slug"
         "$PYTHON" "$KB_PY" compile \
             --write \
             --domain "$domain" \
@@ -367,50 +399,50 @@ print(d.get('concepts',''))
             --concepts "$concepts_json" \
             --source "$raw_slug"
 
-        # ratify 成功后移除暂存文件
+        # Remove staging file after successful ratify
         rm -f "$ratify_file"
-        echo "✅ ratify 完成，暂存文件已清理: $do_ratify_slug"
+        echo "[OK] ratify complete, staging file cleaned: $do_ratify_slug"
         exit 0
     fi
 
-    # ── 主流程: 从 .queue/ 批量调 LLM ──────────────────────────
+    # ── Main flow: batch LLM calls from .queue/ ───────────────────────────────
 
     if [ ! -d "$QUEUE_DIR" ]; then
-        echo "ℹ️  .queue/ 目录不存在，请先运行: kb compile --queue-prepare-all"
+        echo "[INFO] .queue/ directory not found. Run: bash kb-compile-sweep.sh first."
         exit 0
     fi
 
-    # 获取队列列表
+    # Get queue listing
     local all_slugs
     all_slugs=$("$PYTHON" "$QUEUE_PY" --list --kb-dir "$KB_DIR" 2>/dev/null | grep "^  " | sed 's/^  //' || true)
 
     if [ -z "$all_slugs" ]; then
-        echo "✅ .queue/ 为空，无需批量编译"
+        echo "[OK] .queue/ is empty, nothing to compile"
         exit 0
     fi
 
-    # 过滤域
+    # Filter by domain
     if [ -n "$filter_domain" ]; then
         all_slugs=$(echo "$all_slugs" | grep "^${filter_domain}__" || true)
         if [ -z "$all_slugs" ]; then
-            echo "ℹ️  .queue/ 中无 domain=$filter_domain 的 prompt"
+            echo "[INFO] No prompts in .queue/ for domain=$filter_domain"
             exit 0
         fi
     fi
 
-    # 限制数量
+    # Apply limit
     local slugs
     slugs=$(echo "$all_slugs" | head -n "$limit")
     local total
     total=$(echo "$slugs" | wc -l | tr -d ' ')
 
-    echo "🚀 kb-batch-compile: 处理 $total 个 prompt (limit=$limit)"
-    echo "   KB_DIR: $KB_DIR"
-    echo "   RATIFY_DIR: $RATIFY_DIR"
+    echo "[START] kb-batch-compile: processing $total prompts (limit=$limit)"
+    echo "  KB_DIR    : $KB_DIR"
+    echo "  RATIFY_DIR: $RATIFY_DIR"
     echo ""
 
     if [ "$dry_run" -eq 1 ]; then
-        echo "[dry-run] 将处理以下 slug:"
+        echo "[dry-run] Would process slugs:"
         echo "$slugs" | while read -r s; do echo "  $s"; done
         exit 0
     fi
@@ -425,65 +457,65 @@ print(d.get('concepts',''))
 
         local prompt_file="$QUEUE_DIR/${slug}.prompt"
         if [ ! -f "$prompt_file" ]; then
-            echo "  ⚠️  skip (prompt 文件不存在): $slug"
+            echo "  [SKIP] prompt file not found: $slug"
             continue
         fi
 
-        echo "  ▶ [$((processed+1))/$total] $slug"
+        echo "  [PROC] [$((processed+1))/$total] $slug"
 
-        # 读取 prompt
+        # Read prompt
         local prompt_text
         prompt_text=$(cat "$prompt_file")
 
-        # 调 GLM-4.7
+        # Call LLM
         local llm_response
         if ! llm_response=$(call_glm "$prompt_text" 2>&1); then
-            echo "    ❌ LLM 调用失败: $llm_response"
+            echo "    [FAIL] LLM call failed: $llm_response"
             ((failed++)) || true
             continue
         fi
 
-        # 解析 SUMMARY_JSON + CONCEPTS_JSON
+        # Parse SUMMARY_JSON + CONCEPTS_JSON
         local parsed_json
         if ! parsed_json=$(parse_llm_response "$llm_response" 2>&1); then
-            echo "    ❌ 解析失败: $parsed_json"
+            echo "    [FAIL] parse failed: $parsed_json"
             ((failed++)) || true
             continue
         fi
 
-        # R18 atomic write 暂存到 .queue/ratify/<slug>.json
+        # R18 atomic write staging to .queue/ratify/<slug>.json
         local ratify_file="$RATIFY_DIR/${slug}.json"
         if ! r18_atomic_write_json "$ratify_file" "$parsed_json"; then
-            echo "    ❌ R18 atomic write 失败"
+            echo "    [FAIL] R18 atomic write failed"
             ((failed++)) || true
             continue
         fi
 
-        # 从队列移除（pop）
+        # Pop from queue
         "$PYTHON" "$QUEUE_PY" --pop --slug "$slug" --kb-dir "$KB_DIR" > /dev/null 2>&1 || true
 
-        # 显示 ratify 预览
+        # Show ratify preview
         show_ratify_preview "$slug" "$ratify_file"
 
-        echo "    💾 暂存: $ratify_file"
-        echo "    🔍 Ratify 后运行: bash $0 --do-ratify $slug"
+        echo "    [STAGED] $ratify_file"
+        echo "    [NEXT]   bash $0 --do-ratify $slug"
         ((processed++)) || true
 
     done <<< "$slugs"
 
     echo ""
     echo "══════════════════════════════════════════════════"
-    echo "  批量编译完成: processed=$processed  failed=$failed"
+    echo "  Batch compile done: processed=$processed  failed=$failed"
     echo "══════════════════════════════════════════════════"
     echo ""
-    echo "💡 [Invariant #1 守 AI-in-the-loop]"
-    echo "   以上结果暂存在 $RATIFY_DIR/"
-    echo "   Ratify 步骤 (逐个):"
-    echo "     bash $0 --list-ratify"
-    echo "     bash $0 --do-ratify <slug>"
+    echo "[Invariant #1: AI-in-the-loop preserved]"
+    echo "  Results staged in $RATIFY_DIR/"
+    echo "  Ratify steps (per slug):"
+    echo "    bash $0 --list-ratify"
+    echo "    bash $0 --do-ratify <slug>"
     echo ""
-    echo "   或手动批量 ratify (全部 auto-approve):"
-    echo "     for f in \$(bash $0 --list-ratify | grep '  ' | sed 's/  //'); do bash $0 --do-ratify \"\$f\"; done"
+    echo "  Or bulk approve all:"
+    echo "    for f in \$(bash $0 --list-ratify | grep '  ' | sed 's/  //'); do bash $0 --do-ratify \"\$f\"; done"
 }
 
 main "$@"

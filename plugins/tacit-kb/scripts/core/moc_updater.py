@@ -113,12 +113,12 @@ def get_target_moc(kb_dir: Path, rel_path: str, frontmatter: dict) -> Optional[P
                 moc = kb_dir / "wiki" / "skills" / target
                 return moc if moc.exists() else None
 
-            if domain == "your-domain"  # configure: add your domain names:
+            if domain == "your-domain":  # configure: add your domain names
                 sub = frontmatter.get("subcategory", "") if frontmatter else ""
                 if sub == "tt-cbt-2.0":
-                    moc = kb_dir / "wiki" / "your-domain"  # configure: add your domain names / "_MOC-tt-cbt-2.0-wiki.md"
+                    moc = kb_dir / "wiki" / "your-domain" / "_MOC-tt-cbt-2.0-wiki.md"  # configure: update path
                     return moc if moc.exists() else None
-                moc = kb_dir / "wiki" / "your-domain"  # configure: add your domain names / "_MOC-cainiao-ka-wiki.md"
+                moc = kb_dir / "wiki" / "your-domain" / "_MOC-your-domain-wiki.md"  # configure: update path
                 return moc if moc.exists() else None
 
             # 其他 domain summaries 边缘补建

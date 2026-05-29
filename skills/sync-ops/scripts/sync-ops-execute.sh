@@ -26,13 +26,17 @@ if [[ ! -f "$SOP_PATH" ]]; then
 fi
 
 # ── Step 1: hostname detect ───────────────────────────────────────────────────
+# Configure your peer identity via SECONDARY_HOST env var (e.g., in ~/.zshrc):
+#   export SECONDARY_HOST="my-other-machine.local"
+# If SECONDARY_HOST is set and matches current hostname, this host is "secondary".
+# Otherwise, this host is "primary" (default).
 HOSTNAME="$(python3 -c 'import socket; print(socket.gethostname())')"
-if echo "$HOSTNAME" | grep -qi "<hostname>"; then
-  PEER="mini"
-  PEER_LABEL="mini peer"
+if [[ -n "${SECONDARY_HOST:-}" ]] && echo "$HOSTNAME" | grep -qi "$SECONDARY_HOST"; then
+  PEER="secondary"
+  PEER_LABEL="secondary peer"
 else
-  PEER="mbp"
-  PEER_LABEL="MBP peer"
+  PEER="primary"
+  PEER_LABEL="primary peer"
 fi
 
 echo "╔══════════════════════════════════════════════════════════════╗"

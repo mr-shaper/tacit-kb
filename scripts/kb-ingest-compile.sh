@@ -125,7 +125,8 @@ ingest_one() {
   # T3: frontmatter 注入（confidence/stale/last_ingested + v9.4 origin）
   inject_frontmatter "$file" "$file"
 
-  # 1. ingest → raw (v4.3: 修正 kb.py argparser 签名 — path 是 positional, --tags 复数)
+  # 1. ingest → raw (v4.3: kb.py argparser — path is positional, --tags is plural)
+  export KB_INGEST_COMPILE_CHAIN=1  # Hook bypass for kb-ingest-gate-plugin
   if $KB_CLI ingest "$file" --domain "$domain" --tags "docsyn-auto" 2>&1; then
     echo "[KB-OK] ingested: $file → domain: $domain"
     # 更新 doc-sync 侧 sha256 index
@@ -149,7 +150,7 @@ ingest_one() {
   uncompiled_count=$(KB_COMPILE_CHECK=1 $KB_CLI compile --all 2>&1 | head -1 | grep -oE '[0-9]+' | head -1)
   if [[ -n "$uncompiled_count" && "$uncompiled_count" -gt 0 ]]; then
     echo "[KB-COMPILE-HINT] $uncompiled_count 个 raw 未编译 (含刚 ingest 的 $(basename "$file"))"
-    echo "[KB-COMPILE-HINT] 建议 AI 在 session 内执行: kb compile --all 查列表 → kb compile --prepare <file> → LLM 生成 summary → kb compile --write"
+    echo "[KB-COMPILE-HINT] Run: bash kb-compile-sweep.sh (unified entry: --dry-run to preview, --ratify for ratify list)"
   else
     echo "[KB-OK] 无未编译 raw (此 domain 已全部编译)"
   fi
@@ -161,19 +162,19 @@ ingest_one() {
 }
 
 auto_push_staging() {
-  # 2026-05-06 v9.3 NEW (R11 律物理化): kb-ingest-compile 末尾自动 push staging
-  # 防 sync-ops 6-step pipeline 漏 push staging step (R11 元规则: push pull 双向 auto-trigger 闭环)
-  # fail-soft: config-export.sh 不存在或失败 → WARN 不 abort
+  # Optional: trigger config-export.sh after ingest to push KB changes to staging.
+  # In multi-host sync-ops setups this ensures the remote host picks up new KB entries.
+  # fail-soft: if config-export.sh not found or fails → WARN only, do not abort.
   local export_sh="$HOME/.claude/scripts/config-export.sh"
   if [[ ! -x "$export_sh" ]]; then
-    echo "[KB-PUSH-WARN] config-export.sh 不存在或不可执行, skip auto-push staging"
+    echo "[KB-PUSH-WARN] config-export.sh not found or not executable, skipping auto-push staging"
     return 0
   fi
-  echo "[KB-PUSH] R11 律物理化 — 自动 push staging (config-export.sh)"
+  echo "[KB-PUSH] auto push staging (config-export.sh)"
   if "$export_sh" 2>&1 | tail -3; then
-    echo "[KB-PUSH] ✅ staging push 成功 (mini cron pull 后可见)"
+    echo "[KB-PUSH] staging push OK"
   else
-    echo "[KB-PUSH-WARN] config-export.sh 失败, 请手动跑 ~/.claude/scripts/config-export.sh"
+    echo "[KB-PUSH-WARN] config-export.sh failed. Run manually: ~/.claude/scripts/config-export.sh"
   fi
 }
 

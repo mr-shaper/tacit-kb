@@ -5,7 +5,6 @@ import re
 import hashlib
 import datetime
 import math
-import socket
 import sys
 from collections import defaultdict, Counter
 from core import VERSION
@@ -18,13 +17,10 @@ except ImportError:
     print("WARN: PyYAML not available — falling back to inline frontmatter parser (list fields with commas may be split incorrectly)", file=sys.stderr)
 
 ICLOUD_BASE = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/AI/Claude"
-# P0-1 hostname-aware KB_DIR: mini 真 hostname=$HOSTNAME_SECONDARY (含大写 Mac)
-# 双写 detect 防 case 错位: "<HOSTNAME>" 精确 OR .lower() "<hostname>" 兜底
-_hostname = socket.gethostname()
-if "<HOSTNAME>" in _hostname or "<hostname>" in _hostname.lower():
-    KB_DIR = ICLOUD_BASE / "knowledge-base-secondary"
-else:
-    KB_DIR = ICLOUD_BASE / "knowledge-base"
+# Single-host public release: KB_DIR is always "knowledge-base" under ICLOUD_BASE.
+# Override via TACIT_KB_DIR env var for testing or multi-host setups.
+_KB_OVERRIDE = __import__("os").environ.get("TACIT_KB_DIR")
+KB_DIR = ICLOUD_BASE / (_KB_OVERRIDE if _KB_OVERRIDE else "knowledge-base")
 SKILL_DIR = Path(__file__).parent.parent.parent  # shelf/tacit-kb/
 TEMPLATES_DIR = SKILL_DIR / "templates"
 REFERENCES_DIR = SKILL_DIR / "references"

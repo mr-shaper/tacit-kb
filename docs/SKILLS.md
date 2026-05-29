@@ -73,6 +73,44 @@ bash ~/.claude/skills/shelf/sync-ops/scripts/sync-ops-self-check.sh
 
 ---
 
+---
+
+## Compile Pipeline
+
+The **Compile Pipeline** converts raw KB entries into distilled wiki patterns via LLM. It is designed with an AI-in-the-loop invariant: LLM results are staged for human/AI ratify before being written to the KB.
+
+### Entry points
+
+| Script | Purpose |
+|--------|---------|
+| `kb-compile-sweep.sh` | Scan all raw KB entries, enqueue uncompiled ones into `.queue/`, then invoke `kb-batch-compile.sh` |
+| `kb-batch-compile.sh` | Read `.queue/`, call LLM per slug, stage results in `.queue/ratify/`, display ratify preview |
+| `kb-ratify-nudge.sh` | List and nudge pending ratify items; print next-step command for each |
+
+### Usage
+
+```bash
+# Step 1: populate queue from raw KB entries
+bash ~/.claude/scripts/kb-compile-sweep.sh --dry-run    # preview
+bash ~/.claude/scripts/kb-compile-sweep.sh              # enqueue all uncompiled
+
+# Step 2: call LLM + stage ratify JSON
+bash ~/.claude/scripts/kb-batch-compile.sh --limit 5    # process 5 at a time
+
+# Step 3: review and approve
+bash ~/.claude/scripts/kb-batch-compile.sh --list-ratify
+bash ~/.claude/scripts/kb-batch-compile.sh --do-ratify <domain>__<slug>
+
+# (Optional) see nudge summary
+bash ~/.claude/scripts/kb-ratify-nudge.sh
+```
+
+### Invariant #1 — AI-in-the-loop
+
+The pipeline never auto-writes to the KB. All LLM outputs are staged in `.queue/ratify/<slug>.json` until explicitly ratified via `--do-ratify`. This preserves human/AI oversight of every knowledge write.
+
+---
+
 ## Skill Discovery
 
 ```bash

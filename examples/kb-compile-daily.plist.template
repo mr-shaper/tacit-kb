@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  kb-compile-daily.plist.template
+  ================================
+  Generic launchd plist template for daily tacit-kb compile sweep.
+
+  BEFORE USE — replace all placeholder tokens:
+    __HOME__   → your home directory path (e.g. /Users/yourname)
+    __LABEL__  → unique reverse-DNS label (e.g. com.example.kb-compile-daily)
+
+  The Hour integer below is set to 6 (06:00 local time) — change it to your preferred hour (0-23).
+
+  Install:
+    cp kb-compile-daily.plist.template ~/Library/LaunchAgents/__LABEL__.plist
+    # Edit the file — replace all __TOKEN__ placeholders and adjust Hour as needed
+    launchctl load ~/Library/LaunchAgents/__LABEL__.plist
+
+  Verify:
+    launchctl list | grep kb-compile
+
+  Uninstall:
+    launchctl unload ~/Library/LaunchAgents/__LABEL__.plist
+    rm ~/Library/LaunchAgents/__LABEL__.plist
+-->
+<plist version="1.0">
+<dict>
+
+  <!-- Unique identifier for this launch agent -->
+  <key>Label</key>
+  <string>__LABEL__</string>
+
+  <!-- Command to run -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <!-- Replace __HOME__ with your home directory path -->
+    <string>__HOME__/.claude/scripts/kb-compile-sweep.sh</string>
+  </array>
+
+  <!-- Run daily at 06:00 local time (change Hour to your preferred value 0-23) -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+
+  <!-- Redirect stdout and stderr to log files -->
+  <!-- Replace __HOME__ in both paths below -->
+  <key>StandardOutPath</key>
+  <string>__HOME__/.claude/logs/kb-compile-sweep.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__HOME__/.claude/logs/kb-compile-sweep-err.log</string>
+
+  <!-- Set to true to also run once at load time -->
+  <key>RunAtLoad</key>
+  <false/>
+
+</dict>
+</plist>

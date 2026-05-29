@@ -26,17 +26,20 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ── Step 1: hostname detect ──────────────────────────────────────────────────
+# Configure SECONDARY_HOST in your env (e.g. ~/.zshrc) to identify the secondary host:
+#   export SECONDARY_HOST="my-other-machine.local"
+# The secondary host uses "knowledge-base-secondary"; the primary uses "knowledge-base".
 HOSTNAME="$(python3 -c 'import socket; print(socket.gethostname())')"
-if echo "$HOSTNAME" | grep -qi "<hostname>"; then
-  PEER="mini"
+if [[ -n "${SECONDARY_HOST:-}" ]] && echo "$HOSTNAME" | grep -qi "$SECONDARY_HOST"; then
+  PEER="secondary"
   KB_DIR="$KB_MINI"
-  PEER_LABEL="mini peer ($HOSTNAME_SECONDARY)"
-  WORKFLOW="sync-ops-mini.md"
+  PEER_LABEL="secondary peer ($HOSTNAME)"
+  WORKFLOW="sync-ops-secondary.md"
 else
-  PEER="mbp"
+  PEER="primary"
   KB_DIR="$KB_MBP"
-  PEER_LABEL="MBP peer ($HOSTNAME_PRIMARY)"
-  WORKFLOW="sync-ops-mbp.md"
+  PEER_LABEL="primary peer ($HOSTNAME)"
+  WORKFLOW="sync-ops-primary.md"
 fi
 
 # ── 双 vault scan: 各 peer 写自己 vault outbox, query 跨 vault 看双方 inbox+outbox ─
@@ -44,12 +47,12 @@ fi
 # - MBP peer: scan 自己 KB_MBP/sync-ops + 对方 KB_MINI/sync-ops (mini 给 MBP 的)
 # - mini peer: scan 自己 KB_MINI/sync-ops + 对方 KB_MBP/sync-ops (MBP 给 mini 的)
 SYNC_OPS_DIR_SELF="$KB_DIR/raw/ai-systems/sync-ops"
-if [[ "$PEER" == "mini" ]]; then
+if [[ "$PEER" == "secondary" ]]; then
   SYNC_OPS_DIR_OTHER="$KB_MBP/raw/ai-systems/sync-ops"
-  OTHER_PEER_LABEL="MBP peer ($HOSTNAME_PRIMARY)"
+  OTHER_PEER_LABEL="primary peer"
 else
   SYNC_OPS_DIR_OTHER="$KB_MINI/raw/ai-systems/sync-ops"
-  OTHER_PEER_LABEL="mini peer ($HOSTNAME_SECONDARY)"
+  OTHER_PEER_LABEL="secondary peer (${SECONDARY_HOST:-not configured})"
 fi
 
 echo "╔══════════════════════════════════════════════════════════════╗"

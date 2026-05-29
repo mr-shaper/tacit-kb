@@ -13,12 +13,14 @@ KB_MBP="$ICLOUD_BASE/knowledge-base"
 KB_MINI="$ICLOUD_BASE/knowledge-base-secondary"
 
 # ── hostname detect ───────────────────────────────────────────────────────────
+# Configure SECONDARY_HOST in your env (e.g. ~/.zshrc) to identify the secondary host:
+#   export SECONDARY_HOST="my-other-machine.local"
 HOSTNAME="$(python3 -c 'import socket; print(socket.gethostname())')"
-if echo "$HOSTNAME" | grep -qi "<hostname>"; then
-  PEER="mini"
+if [[ -n "${SECONDARY_HOST:-}" ]] && echo "$HOSTNAME" | grep -qi "$SECONDARY_HOST"; then
+  PEER="secondary"
   KB_DIR_DEFAULT="$KB_MINI"
 else
-  PEER="mbp"
+  PEER="primary"
   KB_DIR_DEFAULT="$KB_MBP"
 fi
 
