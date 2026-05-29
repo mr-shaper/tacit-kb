@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "Tacit Knowledge Base — AI-powered knowledge compilation, distillation, and retrieval engine for Claude Code.",
   "license": "MIT",
-  "homepage": "https://github.com/<your-github-username>/tacit-kb",
+  "homepage": "https://github.com/mr-shaper/tacit-kb",
   "entities": [
     {
       "name": "plugin/tacit-kb",

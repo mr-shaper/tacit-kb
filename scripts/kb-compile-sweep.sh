@@ -32,10 +32,11 @@ TACIT_KB_SCRIPTS="$HOME/.claude/plugins/tacit-kb/scripts"
 KB_PY="$TACIT_KB_SCRIPTS/kb.py"
 QUEUE_PY="$TACIT_KB_SCRIPTS/compile_queue.py"
 LOG_FILE="$HOME/.claude/logs/kb-compile-sweep.log"
+mkdir -p "$(dirname "$LOG_FILE")"
 ICLOUD_AI="$HOME/Library/Mobile Documents/com~apple~CloudDocs/AI/Claude"
 
-# Single-host KB_DIR (public single-machine edition)
-KB_DIR="$ICLOUD_AI/knowledge-base"
+# Single-host KB_DIR (public single-machine edition); TACIT_KB_DIR env override for Linux/custom paths
+KB_DIR="${TACIT_KB_DIR:-$ICLOUD_AI/knowledge-base}"
 
 QUEUE_DIR="$KB_DIR/.queue"
 RATIFY_DIR="$QUEUE_DIR/ratify"

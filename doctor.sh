@@ -19,6 +19,9 @@ PASS=0
 FAIL=0
 WARN=0
 
+# Absolute path to installed plugin (used in FIX instructions so they work from any cwd)
+PLUGIN_INSTALL_PATH="$HOME/.claude/plugins/tacit-kb"
+
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
@@ -30,7 +33,7 @@ check_warn() { echo -e "${YELLOW}⚠ WARN${NC}: $1"; echo "  NOTE: $2"; WARN=$((
 
 echo "=== tacit-kb DOCTOR ==="
 echo "Date: $(date)"
-echo "Machine: \$HOSTNAME | Date: $(date +%Y-%m-%d\ %H:%M:%S)"
+echo "Machine: $(hostname) | Date: $(date '+%Y-%m-%d %H:%M:%S')"
 echo ""
 
 # ── Check 1: Claude Code CLI ──────────────────────────────────────────────────
@@ -59,15 +62,15 @@ if command -v python3 >/dev/null 2>&1; then
           check_pass "Python $pyver + venv ~/.venvs/tacit-kb + (yaml, fastembed) OK"
         else
           check_fail "venv exists but missing core deps (yaml/etc)" \
-            "Run: source ~/.venvs/tacit-kb/bin/activate && pip install -r plugins/tacit-kb/requirements.txt"
+            "Run: source ~/.venvs/tacit-kb/bin/activate && pip install -r $PLUGIN_INSTALL_PATH/requirements.txt"
         fi
       else
         check_fail "venv exists but python binary missing" \
-          "Recreate: rm -rf ~/.venvs/tacit-kb && python3 -m venv ~/.venvs/tacit-kb && pip install -r plugins/tacit-kb/requirements.txt"
+          "Recreate: rm -rf ~/.venvs/tacit-kb && python3 -m venv ~/.venvs/tacit-kb && source ~/.venvs/tacit-kb/bin/activate && pip install -r $PLUGIN_INSTALL_PATH/requirements.txt"
       fi
     else
       check_fail "venv ~/.venvs/tacit-kb NOT FOUND" \
-        "Create: python3 -m venv ~/.venvs/tacit-kb && source ~/.venvs/tacit-kb/bin/activate && pip install -r plugins/tacit-kb/requirements.txt"
+        "Create: python3 -m venv ~/.venvs/tacit-kb && source ~/.venvs/tacit-kb/bin/activate && pip install -r $PLUGIN_INSTALL_PATH/requirements.txt"
     fi
   else
     check_fail "Python $pyver found but need >= 3.11" \

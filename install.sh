@@ -87,13 +87,8 @@ for script in "$REPO_ROOT/scripts/"*; do
   fi
 done
 
-# Materialize $HOME literal in fragment.json after copy (R18 律: sed 前先验证 file 存在)
-FRAGMENT="$CLAUDE_DIR/plugins/docsync-v3-mp/plugins/compound-selfcheck-plugin/_user-settings-fragment.json"
-if [ -f "$FRAGMENT" ] && ! $DRY_RUN; then
-  sed -i.bak "s|\\\$HOME|$HOME|g" "$FRAGMENT"
-  rm -f "${FRAGMENT}.bak"
-  say "${GREEN}✓${NC} Expanded \$HOME in fragment.json → $HOME"
-fi
+# Note: fragment.json uses tilde (~/.claude/...) paths — no $HOME sed expansion needed.
+# Claude Code correctly expands ~ in hook commands. (BUG-2 fix: removed sed that created duplicate entries)
 
 say ""
 say "=== Installation complete ==="

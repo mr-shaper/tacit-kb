@@ -4,9 +4,9 @@
   "description": "doc-sync v3 compound selfcheck: Write/Edit/NotebookEdit >100 LOC 后 stderr 打印 Compound 三铁律 reminder (摄取即结构化 / Compound > one-shot / 知识库是内容生产上游). Wave5 已实装, Wave6 H1 修自欺 description.",
   "author": {
     "name": "tacit-kb contributors",
-    "email": "<EMAIL>"
+    "email": "mr-shaper@users.noreply.github.com"
   },
-  "homepage": "https://github.com/$USER/docsync-v3-mp",
+  "homepage": "https://github.com/mr-shaper/tacit-kb",
   "license": "MIT",
   "keywords": ["doc-sync", "selfcheck", "compound-engineering", "claude-code", "wave5"]
 }
