@@ -2,6 +2,7 @@
 """tacit-kb — Polanyi 默会知识本地知识库 CLI"""
 
 import sys
+import os
 import argparse
 from pathlib import Path
 
@@ -339,6 +340,10 @@ def main():
     # 确保 kb_dir 属性存在
     if not hasattr(args, 'kb_dir'):
         args.kb_dir = KB_DIR
+
+    # stdin guard: 非 tty 场景(管道/后台)重定向 stdin 到 /dev/null，防止隐式 read(fd0) 永久阻塞
+    if not sys.stdin.isatty():
+        sys.stdin = open(os.devnull)
     
     from commands.cmd_archive_query import cmd_archive_query as _cmd_archive_query
     from commands.cmd_ingest import cmd_ingest as _cmd_ingest
